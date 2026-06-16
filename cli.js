@@ -83,7 +83,7 @@ process.stdin.on("data", buffer => {
 	}
 	
 	if (short === 3) {
-		console.log([...summaryVars].map(([k, v]) => styleText("red", `|${k}| = ${v.length}`)).join("\n"));
+		console.log([...summaryVars].map(([k, v]) => styleText("red", `|${k}| = ${v.size}`)).join("\n"));
 	} else if (short === 2) {
 		console.log([...summaryVars].map(([k, v]) => formatVar(k, v)).join("\n"));
 	} else {

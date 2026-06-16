@@ -375,7 +375,12 @@ function parseFact(fact) {
 function applyNouns(fact, textToNouns) {
 	return fact.with([
 		...fact.text.flatMap(text => textToNouns(text.content)),
-		...fact.mentions.flatMap(mention => mention.names.flatMap(textToNouns))
+		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
+			const nouns = textToNouns(name);
+			if (!nouns.length)
+				throw new Error(`You mentioned @(${name}), which doesn't refer to any %noun`);
+			return nouns;
+		}))
 	]);
 }
 
