@@ -1,0 +1,30 @@
+comments = hidden /\/\/.*|\/\*[\w\W]*?\*\//
+whitespace = hidden /[^\S\n]+/
+line = /\n/
+block = /%begin[\w\W]*?%end/
+command = /%\w+/
+header = /%+/
+backheader = /-%+/
+bullet = /\*\s/
+number = /\d+\.\s/
+text = /.*(\\(\s|$))[\w\W]*?(\n|$){2}|.*/
+
+Meta = cmd:command fact:Fact?
+
+Header = type:header fact:Fact?
+BackHeader = type:backheader
+HeaderLike = Header | BackHeader
+
+Fact = block:block content:text | block:block | content:text
+
+PossibleFact = Fact?
+
+Number = symbol:number
+Bullet = symbol:bullet
+List = (symbols:(Number | Bullet) facts:PossibleFact line*)+
+
+FactLike = Fact | List
+
+Declaration = line* replace:(HeaderLike | Meta | FactLike)
+
+root = decls:Declaration* line*

@@ -1,0 +1,9 @@
+tag = /\s*#[\w-]+\s*(\(.*?\))?/
+mention = /\s*@\s*\(.*?\)/
+text = /(\\.|[^@#])+/
+
+Text = text:text
+Tag = text:tag
+Mention = text:mention
+
+root = pieces:(Text | Tag | Mention)*

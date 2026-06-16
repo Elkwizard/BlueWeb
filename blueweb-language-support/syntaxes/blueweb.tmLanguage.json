@@ -1,0 +1,66 @@
+{
+	"$schema": "../schema.json",
+	"name": "BlueWeb",
+	"patterns": [
+		{
+			"include": "#comments"
+		}, {
+			"include": "#tags"
+		}, {
+			"include": "#commands"
+		}, {
+			"include": "#lists"
+		}
+	],
+	"repository": {
+		"comments": {
+			"patterns": [{
+				"name": "comment.block",
+				"begin": "\\/\\*",
+				"end": "\\*\\/"
+			}, {
+				"name": "comment.line",
+				"match": "\\/\\/.*"
+			}]
+		},
+		"lists": {
+			"patterns": [{
+				"name": "entity.name.function",
+				"match": "^\\s*(\\*|\\d+\\.)"
+			}]
+		},
+		"commands": {
+			"patterns": [{
+				"name": "keyword.control",
+				"match": "%(rule|fact|begin|end|noun|h[\\d+])\\b"
+			}, {
+				"name": "entity.name.tag",
+				"match": "%(list)\\b|-?%+.*"
+			}, {
+				"name": "keyword.control",
+				"match": "\\\\(\\s|$)"
+			}]
+		},
+		"tags": {
+			"patterns": [{
+				"name": "comment.line",
+				"begin": "(#[\\w-]+|@)\\s*\\(",
+				"end": "\\)",
+				"patterns": [{
+					"name": "variable.name",
+					"match": "\\$[^,)\\s]+"
+				}, {
+					"name": "variable.name",
+					"match": "_"
+				}, {
+					"name": "storage.type.class.jsdoc",
+					"match": "[^,)\\s]+"
+				}]
+			}, {
+				"name": "comment.line",
+				"match": "#[\\w-]+"
+			}]
+		}
+	},
+	"scopeName": "source.blueweb"
+}
