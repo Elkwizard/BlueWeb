@@ -119,7 +119,7 @@ class Rule {
 				return new Tag(piece.name, piece.params.map(finalize));
 
 			if (piece instanceof Mention)
-				return new Mention(piece.names.map(finalize));
+				return new Mention(piece.names.map(finalize), piece.required);
 
 			return piece;
 		});
@@ -269,12 +269,11 @@ class FactSet {
 	constructor() {
 		this.facts = new Set();
 		this.byTag = new Index(fact => fact.getTagNames());
-		this.byWord = new Index(fact => fact.text
-			.flatMap(text => text.content
-				.split(/\b/g)
-				.filter(piece => /^\w+$/.test(piece))
-				.map(piece => piece.toLowerCase())
-			)
+		this.byWord = new Index(fact => [fact.textContent, ...fact.mentioned]
+			.join(" ")
+			.split(/\b/g)
+			.filter(piece => /^\w+$/.test(piece))
+			.map(piece => piece.toLowerCase())
 		);
 	}
 	*[Symbol.iterator]() {
@@ -377,7 +376,7 @@ function applyNouns(fact, textToNouns) {
 		...fact.text.flatMap(text => textToNouns(text.content)),
 		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
 			const nouns = textToNouns(name);
-			if (!nouns.length)
+			if (!nouns.length && mention.required)
 				throw new Error(`You mentioned @(${name}), which doesn't refer to any %noun`);
 			return nouns;
 		}))

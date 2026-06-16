@@ -15,7 +15,8 @@ const SHORT_TAGS = {
 	d: "#date($date)",
 	c: "#color($color)",
 	s: "#shape($shape)",
-	ch: "#chess($side, $piece)"
+	ch: "#chess($side, $piece)",
+	p: "#person($person)"
 };
 
 // fs.writeFileSync("concepts.dot", createGraph(web.match("").matches.map(match => match.fact)), "utf-8");
@@ -56,6 +57,18 @@ process.stdin.on("data", buffer => {
 		.replace(shortTagRegex, (_, name) => {
 			return SHORT_TAGS[name] ?? `#${name}`;
 		});
+
+	if (text === "RELOAD") {
+		console.log(styleText("green", "Reloading..."));
+		try {
+			web.reload();
+			console.log(styleText("green", "Reloaded.\n"));
+		} catch (err) {
+			console.log(styleText("red", `Failed to reload: ${err.stack}\n`));
+		}
+		return;
+	}
+
 	const short = text.match(/^-*/)[0].length;
 	if (short) text = text.slice(short).trim();
 	const { matcher, error, matches } = web.match(text);

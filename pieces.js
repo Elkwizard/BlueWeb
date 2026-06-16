@@ -23,8 +23,9 @@ export class Tag {
 }
 
 export class Mention {
-	constructor(names) {
+	constructor(names, required = true) {
 		this.names = names;
+		this.required = required;
 	}
 	toJSON() {
 		return {

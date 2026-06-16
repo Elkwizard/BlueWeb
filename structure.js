@@ -1,5 +1,5 @@
 import { AST } from "./grammar/parse.js";
-import { fuseText, Tag, Text } from "./pieces.js";
+import { fuseText, Mention, Tag, Text } from "./pieces.js";
 
 function lowerLists(root) {
 	root.transform(AST.Meta, meta => {
@@ -8,7 +8,7 @@ function lowerLists(root) {
 	root.transform(AST.List, list => {
 		const ordered = list.symbols[0] instanceof AST.Number;
 		let index = ordered ? "index" : null;
-		let id = Math.random().toString(36).slice(2);
+		let id = null;
 		let global = [];
 		if (list._meta) {
 			const pieces = list._meta.fact?._pieces ?? [];
@@ -24,12 +24,14 @@ function lowerLists(root) {
 				pieces.splice(0, 3);
 			}
 			[{ content: id }, ...global] = fuseText(pieces);
+			id = id.trim();
 		}
 
 		global.push(new Tag("list", [
-			id,
+			id || Math.random().toString(36).slice(2),
 			...(ordered ? [index] : [])
 		]));
+		if (id) global.push(new Mention([id], false));
 
 		if (index !== null && !ordered)
 			list.error(`Cannot provide an index tag for an unordered list`);
