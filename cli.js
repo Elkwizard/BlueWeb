@@ -18,8 +18,8 @@ const SHORT_TAGS = {
 	ch: "#chess($side, $piece)"
 };
 
-fs.writeFileSync("concepts.dot", createGraph(web.match("").matches.map(match => match.fact)), "utf-8");
-child_process.exec("fdp concepts.dot -Tsvg > concepts.svg");
+// fs.writeFileSync("concepts.dot", createGraph(web.match("").matches.map(match => match.fact)), "utf-8");
+// child_process.exec("fdp concepts.dot -Tsvg > concepts.svg");
 
 const shortTagRegex = new RegExp(`#(${
 	Object.keys(SHORT_TAGS)
