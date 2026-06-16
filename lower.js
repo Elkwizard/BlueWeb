@@ -13,7 +13,7 @@ export default function lower(root) {
 			delete fact.block;
 		}
 		fact.content = fact.content
-			.replace(/\\(\s|$)/g, "")
+			.replace(/\\(\s|$)/g, "$1")
 			.replace(/^\n*|\n*$/g, "");
 
 		const lines = fact.content.split("\n");

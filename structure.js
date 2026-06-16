@@ -1,5 +1,5 @@
 import { AST } from "./grammar/parse.js";
-import { Tag, Text } from "./pieces.js";
+import { fuseText, Tag, Text } from "./pieces.js";
 
 function lowerLists(root) {
 	root.transform(AST.Meta, meta => {
@@ -8,6 +8,7 @@ function lowerLists(root) {
 	root.transform(AST.List, list => {
 		const ordered = list.symbols[0] instanceof AST.Number;
 		let index = ordered ? "index" : null;
+		let id = Math.random().toString(36).slice(2);
 		let global = [];
 		if (list._meta) {
 			const pieces = list._meta.fact?._pieces ?? [];
@@ -22,11 +23,11 @@ function lowerLists(root) {
 				index = tag.name;
 				pieces.splice(0, 3);
 			}
-			global = pieces;
+			[{ content: id }, ...global] = fuseText(pieces);
 		}
 
 		global.push(new Tag("list", [
-			Math.random().toString(36).slice(2),
+			id,
 			...(ordered ? [index] : [])
 		]));
 

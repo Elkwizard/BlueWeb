@@ -1,6 +1,6 @@
 import { styleText } from "node:util";
 import { AST } from "./grammar/parse.js";
-import { Mention, parsePieces, Tag, Text } from "./pieces.js";
+import { fuseText, Mention, parsePieces, Tag, Text } from "./pieces.js";
 
 const setEquals = (a, b) => a.symmetricDifference(b).size === 0;
 const lexLess = (a, b) => {
@@ -369,7 +369,7 @@ function parseRule(rule) {
 }
 
 function parseFact(fact) {
-	return Fact.fromPieces(fact._pieces);	
+	return Fact.fromPieces(fuseText(fact._pieces));
 }
 
 function applyNouns(fact, textToNouns) {
