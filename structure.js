@@ -25,6 +25,11 @@ function lowerLists(root) {
 			global = pieces;
 		}
 
+		global.push(new Tag("list", [
+			Math.random().toString(36).slice(2),
+			...(ordered ? [index] : [])
+		]));
+
 		if (index !== null && !ordered)
 			list.error(`Cannot provide an index tag for an unordered list`);
 
