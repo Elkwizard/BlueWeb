@@ -1,6 +1,8 @@
 import { AST } from "./grammar/parse.js";
 import { fuseText, Mention, Tag, Text } from "./pieces.js";
 
+const generateID = () => Math.random().toString(36).slice(2);
+
 function lowerLists(root) {
 	root.transform(AST.Meta, meta => {
 		if (meta.cmd !== "%list") return meta;
@@ -27,8 +29,8 @@ function lowerLists(root) {
 			id = id.trim();
 		}
 
-		global.push(new Tag("list", [
-			id || Math.random().toString(36).slice(2),
+		global.push(new Tag("web-list", [
+			id || generateID(),
 			...(ordered ? [index] : [])
 		]));
 		if (id) global.push(new Mention([id], false));
@@ -55,6 +57,14 @@ function lowerLists(root) {
 function lowerHeaders(root) {
 	const headers = [];
 
+	root.forEach(AST.Header, header => {
+		if (!header.fact) return;
+		
+		const [{ content: text }, ...rest] = fuseText(header.fact._pieces);
+		header.fact._pieces = rest;
+		if (text) header.fact._pieces.push(new Mention([text]));
+	});
+
 	for (const decl of root.decls) {
 		if (decl instanceof AST.Header) {
 			while (headers.length < decl._level)
@@ -78,10 +88,15 @@ function lowerHeaders(root) {
 	root.transform([AST.Header, AST.BackHeader], node => undefined);
 }
 
-export default function structure(root) {
-	// lower lists
-	lowerLists(root);
+function addIds(root) {
+	for (const decl of root.decls) {
+		if (decl instanceof AST.Fact)
+			decl._pieces.push(new Tag("web-id", [generateID()]));
+	}
+}
 
-	// lower headers
+export default function structure(root) {
+	lowerLists(root);
 	lowerHeaders(root);
+	addIds(root);
 }

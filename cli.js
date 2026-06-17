@@ -16,7 +16,8 @@ const SHORT_TAGS = {
 	c: "#color($color)",
 	s: "#shape($shape)",
 	ch: "#chess($side, $piece)",
-	p: "#person($person)"
+	p: "#person($person)",
+	i: "#web-id($id)"
 };
 
 // fs.writeFileSync("concepts.dot", createGraph(web.match("").matches.map(match => match.fact)), "utf-8");
@@ -41,6 +42,7 @@ const formatPieces = pieces => pieces
 const formatMatcher = matcher => formatPieces(matcher);
 
 const formatFact = (pieces, short) => {
+	pieces = pieces.filter(piece => !(piece.type === "tag" && piece.name.startsWith("web-")));
 	if (short) pieces = pieces.filter(piece => piece.type === "text");
 	return formatPieces(pieces);
 };

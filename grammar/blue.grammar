@@ -11,8 +11,10 @@ text = /.*(\\(\s|$))[\w\W]*?(\n|$){2}|.*/
 
 Meta = cmd:command fact:Fact?
 
-Header = type:header fact:Fact?
-BackHeader = type:backheader
+@begin Header
+	Header = type:header fact:Fact?
+	BackHeader = type:backheader
+@end
 HeaderLike = Header | BackHeader
 
 Fact = block:block content:text | block:block | content:text

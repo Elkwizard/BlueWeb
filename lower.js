@@ -14,14 +14,16 @@ export default function lower(root) {
 		}
 		fact.content = fact.content
 			.replace(/\\(\s|$)/g, "$1")
-			.replace(/^\n*|\n*$/g, "");
+			.replace(/^\n*|\n*$/g, "")
+			.replace(/ {4}/g, "\t");
 
 		const lines = fact.content.split("\n");
 		const indents = lines.map(line => line ? line.match(/^\t*/)[0].length : Infinity);
 		const minIndent = Math.min(...indents);
 		fact.content = lines
 			.map(line => line.slice(minIndent))
-			.join("\n");
+			.join("\n")
+			.replace(/\t/g, "    ");
 	});
 
 	// determine list types
@@ -61,7 +63,11 @@ export default function lower(root) {
 
 	// parse facts
 	root.forEach(AST.Fact, fact => {
-		fact._pieces = parsePieces(fact.content);
+		try {
+			fact._pieces = parsePieces(fact.content);
+		} catch (err) {
+			fact.error(err.message);
+		}
 
 		delete fact.content;
 	});

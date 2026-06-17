@@ -60,7 +60,8 @@ export function fuseText(pieces) {
 		.map(piece => piece.content)
 		.join(" ")
 		.replace(/(^|\n)\s*(\n|$)/g, "$1$2")
-		.replace(/^\n*|\n*$/g, "");
+		.replace(/^\n*|\n*$/g, "")
+		.trimEnd();
 	
 	const meta = pieces.filter(piece => !(piece instanceof Text));
 	return [new Text(textContent), ...meta];

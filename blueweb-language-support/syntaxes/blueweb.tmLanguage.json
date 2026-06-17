@@ -26,16 +26,16 @@
 		"lists": {
 			"patterns": [{
 				"name": "entity.name.function",
-				"match": "^\\s*(\\*|\\d+\\.)"
+				"match": "^\\s*(\\*|\\d+\\.)\\s"
 			}]
 		},
 		"commands": {
 			"patterns": [{
 				"name": "keyword.control",
-				"match": "%(rule|fact|begin|end|noun|h[\\d+])\\b"
+				"match": "^%(rule|fact|begin|end|noun|h[\\d+])\\b"
 			}, {
 				"name": "entity.name.tag",
-				"match": "%(list)\\b|-?%+.*"
+				"match": "^%(list)\\b|^-?%+.*?(?=\\/\\/|\\/\\*|$)"
 			}, {
 				"name": "keyword.control",
 				"match": "\\\\(\\s|$)"
@@ -48,7 +48,7 @@
 				"end": "\\)",
 				"patterns": [{
 					"name": "variable.name",
-					"match": "\\$[^,)\\s]+"
+					"match": "\\$[^,)\\s]*"
 				}, {
 					"name": "variable.name",
 					"match": "_"

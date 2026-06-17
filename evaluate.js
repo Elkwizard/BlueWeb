@@ -377,7 +377,7 @@ function applyNouns(fact, textToNouns) {
 		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
 			const nouns = textToNouns(name);
 			if (!nouns.length && mention.required)
-				throw new Error(`You mentioned @(${name}), which doesn't refer to any %noun`);
+				console.error(styleText("red", `You mentioned @(${name}), which doesn't refer to any %noun`));
 			return nouns;
 		}))
 	]);
