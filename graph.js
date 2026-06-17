@@ -66,7 +66,7 @@ export function createGraph(facts) {
 	}
 
 	return `graph {
-		node [shape=box fontname=monospace]
+		node [shape=point fontname=monospace style=invis]
 		${[...edges].join("\n")}
 	}`;
 }
