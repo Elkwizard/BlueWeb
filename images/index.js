@@ -73,7 +73,7 @@ async function updateEditContext() {
 }
 
 addEventListener("load", async () => {
-	const images = (await fetchJSON("GET", "/images")).slice(0, 300);
+	const images = await fetchJSON("GET", "/images");
 	
 	window.addEventListener("keydown", ({ key }) => {
 		const shown = getShown();

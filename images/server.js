@@ -5,6 +5,7 @@ import http from "node:http";
 import { getAllFiles } from "../directoryTree.js";
 import { fileURLToPath } from "node:url";
 import { Server, MIMES, sendFile } from "/G:/My Drive/Desktop/ServerLib/server.mjs";
+import createBlueWeb from "./blueify.js";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
@@ -59,6 +60,7 @@ server.route("PUT", "/json", async (write, req) => {
 	if (!lastUpdateTime || time > lastUpdateTime) {
 		lastUpdateTime = time;
 		await fs.promises.writeFile(json, JSON.stringify(data), "utf-8");
+		fs.promises.writeFile(output, createBlueWeb(data), "utf-8");
 	}
 	await write("null");
 });
