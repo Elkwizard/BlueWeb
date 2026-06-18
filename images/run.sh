@@ -1,0 +1,1 @@
+node server -j ../test/images.json -o ../test/images.blue "C:\Program Files (x86)\Steam\userdata\895990581\760\remote\1569580\screenshots"

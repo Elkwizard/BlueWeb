@@ -1,0 +1,80 @@
+import fs from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import http from "node:http";
+import { getAllFiles } from "../directoryTree.js";
+import { fileURLToPath } from "node:url";
+import { Server, MIMES, sendFile } from "/G:/My Drive/Desktop/ServerLib/server.mjs";
+
+const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+
+const uuid = crypto.randomUUID();
+
+const { positionals, values: {
+	output, json, port
+} } = parseArgs({
+	options: {
+		output: {
+			type: "string",
+			short: "o",
+			default: `images-${uuid}.blue`
+		},
+		json: {
+			type: "string",
+			short: "j",
+			default: `images-${uuid}.json`
+		},
+		port: {
+			type: "string",
+			short: "p",
+			default: "8100"
+		}
+	},
+	allowPositionals: true
+});
+
+const server = new Server({
+	protocol: "http",
+	hostname: "localhost",
+	port: +port
+});
+
+server.route("GET", "/images", async write => {
+	const imageFiles = getAllFiles(positionals)
+		.filter(file => IMAGE_EXTS.has(path.extname(file).toLowerCase()));
+	await write(JSON.stringify(imageFiles));
+});
+
+server.route("GET", "/json", async write => {
+	if (fs.existsSync(json)) {
+		await write(fs.readFileSync(json, "utf-8"));
+	} else {
+		await write("null");
+	}
+});
+
+let lastUpdateTime = null;
+server.route("PUT", "/json", async (write, req) => {
+	const { data, time } = JSON.parse(await req.body);
+	if (!lastUpdateTime || time > lastUpdateTime) {
+		lastUpdateTime = time;
+		await fs.promises.writeFile(json, JSON.stringify(data), "utf-8");
+	}
+	await write("null");
+});
+
+server.route("GET", "/file", async (write, req) => {
+	await sendFile(write, req.url.searchParams.get("path"));
+});
+
+server.route("GET", /(?:)/, async (write, req) => {
+	const loc = path.join(
+		path.dirname(fileURLToPath(import.meta.url)),
+		req.url.pathname
+	);
+	await sendFile(write, loc);
+});
+
+server.open().then(() => {
+	console.log(`listening at ${server.url}...`);
+});
