@@ -93,6 +93,8 @@ addEventListener("load", async () => {
 			navigator.clipboard.writeText(getEditing().sort().join("\n"));
 		} else if (key === "h") {
 			document.body.classList.toggle("hidden-tags");
+		} else if (key === "z") {
+			document.body.classList.toggle("zoomed-out");
 		}
 	});
 	

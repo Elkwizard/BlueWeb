@@ -10,26 +10,33 @@ class Editor {
 		for (const src in json)
 			this.updateImageTags(src);
 
+		const addTag = (pre, post) => {
+			const tag = prompt(`Tag ${pre}...${post}`);
+			if (tag) this.add("tag", pre + tag + post);
+		};
+
 		addEventListener("keydown", ({ key }) => {
 			if (!this.editing.length) return;
 			if (key === "@") {
-				const mention = prompt("Mention @(...)?");
-				if (mention) this.addTag(`@(${mention})`);
+				addTag("@(", ")");
 			} else if (key === "#") {
-				const tag = prompt("Tag #...?");
-				if (tag) this.addTag(`#${tag}`);
+				addTag("#", "");
 			} else if (key === "d") {
-				const date = prompt("Tag #date(...)?");
-				if (date) this.addTag(`#date(${date})`);
+				addTag("#date(", ")");
 			} else if (key === "p") {
-				const page = prompt("Tag #page(...)?");
-				if (page) this.addTag(`#page(${page})`);
+				addTag("#page(", ")");
 			} else if (key === "b") {
 				if (this.isSharedTagName("#page")) {
 					this.removeSharedTag("#page");
+					this.removeSharedTag("#named-book");
+					this.removeSharedTag("#unnamed-book");
 				} else {
-					this.markBook();
+					const id = prompt("Create Named Book?")?.trim();
+					this.markBook(id || Math.random().toString(36).slice(2), !!id);
 				}
+			} else if (key === "f") {
+				const fact = prompt("Add fact?")?.trim();
+				if (fact) this.add("fact", fact);
 			}
 		});
 	}
@@ -37,7 +44,25 @@ class Editor {
 		this.commitJSON(this.json);
 	}
 	createTagChip(element, tag) {
-		return create(element, `tag-chip ${tag.startsWith("#") ? "tag" : "mention"}`, tag);
+		const classes = ["tag-chip", tag.startsWith("#") ? "tag" : "mention"];
+		
+		if (tag.startsWith("#unnamed-book(")) {
+			tag = "#unnamed-book";
+		} else if (tag.startsWith("#named-book(")) {
+			tag = tag.slice("#named-book(".length, -1);
+			classes.push("title");
+		} else if (tag.startsWith("#page(")) {
+			tag = `Page ${tag.slice("#page(".length, -1)}`;
+			classes.push("page");
+		} else if (tag.startsWith("#date")) {
+			tag = tag.slice("#date(".length, -1);
+			classes.push("date");
+		}
+
+		return create(element, classes.join(" "), tag);
+	}
+	createFactChip(element, fact) {
+		return create(element, "fact", fact);
 	}
 	updateImageTags(src) {
 		const { tags } = this.json[src] ?? {
@@ -57,14 +82,25 @@ class Editor {
 		this.updateEditUI();
 	}
 	makeEditable() {
-		for (const src of this.editing)
-			this.json[src] ??= { tags: [] };
+		for (const src of this.editing) {
+			this.json[src] ??= { };
+			const info = this.json[src];
+			info.tags ??= [];
+			info.facts ??= [];
+		}
+	}
+	change(src, key, action) {
+		key += "s";
+		const info = this.json[src];
+		const set = new Set(info[key]);
+		action(set);
+		info[key] = [...set];
 	}
 	changeTags(src, action) {
-		const info = this.json[src];
-		const set = new Set(info.tags);
-		action(set);
-		info.tags = [...set];
+		this.change(src, "tag", action);
+	}
+	changeFacts(src, action) {
+		this.change(src, "fact", action);
 	}
 	isSharedTagName(name) {
 		this.makeEditable();
@@ -78,30 +114,37 @@ class Editor {
 		const prefix = `${name}(`;
 		this.makeEditable();
 		for (const src of this.editing)
-			this.changeTags(src, set => {
+			this.change(src, "tag", set => {
 				const wrong = [...set].find(tag => tag.startsWith(prefix));
 				if (wrong) set.delete(wrong);
 			});
 		this.updateTags();
 	}
-	markBook() {
+	markBook(name, isNamed) {
 		this.makeEditable();
 		const pages = this.editing.toSorted();
 		for (let i = 0; i < pages.length; i++)
-			this.changeTags(pages[i], tags => tags.add(`#page(${i + 1})`));
+			this.change(pages[i], "tag", tags => tags.add(`#page(${i + 1})`));
+		
+		if (isNamed) {
+			this.add("tag", `#named-book(${name})`);
+		} else {
+			this.add("tag", `#unnamed-book(${name})`);
+		}
+
 		this.updateTags();
 	}
-	addTag(tag) {
+	add(key, tag) {
 		tag = tag.trim();
 		this.makeEditable();
 		for (const src of this.editing)
-			this.changeTags(src, tags => tags.add(tag));
+			this.change(src, key, tags => tags.add(tag));
 		this.updateTags();
 	}
-	removeTag(tag) {
+	remove(key, tag) {
 		this.makeEditable();
 		for (const src of this.editing)
-			this.changeTags(src, tags => tags.delete(tag));
+			this.change(src, key, tags => tags.delete(tag));
 		this.updateTags();
 	}
 	updateEditUI() {
@@ -113,15 +156,36 @@ class Editor {
 			this.tags = new Set();
 		}
 
+		if (this.editing.length === 1) {
+			this.facts = new Set(this.json[this.editing[0]]?.facts);
+		} else {
+			this.facts = new Set();
+		}
+
 		this.ui.innerHTML = "";
+
+		const tagWrapper = create("div", "tag-wrapper");
 		
 		for (const tag of this.tags) {
 			const chip = this.createTagChip("button", tag);
 			chip.addEventListener("click", () => {
-				this.removeTag(tag);
+				this.remove("tag", tag);
 			});
-			this.ui.appendChild(chip);
+			tagWrapper.appendChild(chip);
 		}
+
+		const factWrapper = create("div", "fact-wrapper");
+
+		for (const fact of this.facts) {
+			const chip = this.createFactChip("button", fact);
+			chip.addEventListener("click", () => {
+				this.remove("fact", fact);
+			});
+			factWrapper.appendChild(chip);
+		}
+
+		this.ui.appendChild(tagWrapper);
+		this.ui.appendChild(factWrapper);
 	}
 	updateSelected() {
 		this.editing = this.getEditing();

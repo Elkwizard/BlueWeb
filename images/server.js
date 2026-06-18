@@ -41,7 +41,7 @@ const server = new Server({
 });
 
 server.route("GET", "/images", async write => {
-	const imageFiles = getAllFiles(positionals)
+	const imageFiles = getAllFiles(positionals, false)
 		.filter(file => IMAGE_EXTS.has(path.extname(file).toLowerCase()));
 	await write(JSON.stringify(imageFiles));
 });

@@ -4,6 +4,10 @@
 	box-sizing: border-box;
 }
 
+.zoomed-out #wrapper {
+	grid-template-columns: repeat(10, 1fr);
+}
+
 #wrapper {
 	display: grid;
 	grid-template-columns: repeat(5, 1fr);
@@ -71,32 +75,67 @@
 	background: rgba(255, 255, 255, 0.7);
 	border-radius: 0.3em;
 	padding: 0.3em;
+
+	&.title, &.date {
+		font-weight: bold;
+		font-family: sans-serif;
+	}
+
+	&.page {
+		font-style: italic;
+		padding-right: 0.45em;
+	}
 }
 
-button.tag-chip {
-	cursor: pointer;
-	
-	&:hover {
-		background: rgb(255, 128, 128);
+.fact {
+	border: none;
+	background: none;
+	font-size: 1em;
+	text-shadow: 0 0 3px white;
+
+	&::before {
+		content: "•";
+		padding-right: 0.5em;
 	}
 }
 
 #tags {
 	position: fixed;
 	z-index: 5;
+	width: 50%;
 	right: 1em;
 	bottom: 1em;
-	background: rgba(255, 255, 255, 0.7);
+	background: rgba(255, 255, 255, 0.85);
 	border-radius: 0.5em;
 	padding: 1em;
 	box-shadow: 0 0 20px black;
-	width: 50%;
 	display: flex;
-	flex-direction: row;
-	gap: 0.3em;
-	flex-wrap: wrap;
+	flex-direction: column;
+	gap: 1em;
 
-	&:empty {
+	.tag-wrapper {
+		display: flex;
+		flex-direction: row;
+		gap: 0.3em;
+		flex-wrap: wrap;
+	}
+
+	.fact-wrapper {
+		display: flex;
+		flex-direction: column;
+		align-items: start;
+		gap: 0.5em;
+	}
+
+	&:has(.tag-wrapper:empty ~ .fact-wrapper:empty) {
 		display: none;
+	}
+
+	button {
+		cursor: pointer;
+		
+		&:hover {
+			background: rgb(255, 128, 128);
+		}
 	}
 }
