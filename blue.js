@@ -4,6 +4,7 @@ import structure from "./structure.js";
 import evaluate from "./evaluate.js";
 import { AST, parse } from "./grammar/parse.js";
 import lower from "./lower.js";
+import { getAllFiles } from "./directoryTree.js";
 
 export default class BlueWeb {
 	constructor(sources) {
@@ -46,8 +47,7 @@ export default class BlueWeb {
 		};
 	}
 	reload() {
-		const files = this.sources
-			.flatMap(source => this.getFiles(source))
+		const files = getAllFiles(this.sources)
 			.filter(file => path.extname(file) === ".blue");
 		
 		const root = lower(AST.make.root(
@@ -63,12 +63,5 @@ export default class BlueWeb {
 
 		structure(root);
 		this.context = evaluate(root);
-	}
-	getFiles(source) {
-		if (fs.statSync(source).isDirectory())
-			return fs.readdirSync(source)
-				.flatMap(subfile => this.getFiles(path.join(source, subfile)));
-
-		return source;
 	}
 }
