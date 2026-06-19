@@ -416,6 +416,7 @@ function parseNouns(metas) {
 	const regex = new RegExp(regexSource, "g");
 	
 	const textToNouns = text => {
+		if (!nameToNoun.size) return [];
 		const matched = [...text.matchAll(regex)]
 			.map(match => nameToNoun.get(match[0].toLowerCase()));
 		return matched.flatMap(noun => noun.traits);
