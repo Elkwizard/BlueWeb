@@ -1,12 +1,8 @@
 import { styleText } from "node:util";
-import BlueWeb from "./blue.js";
 import fs from "node:fs";
 import { createGraph } from "./graph.js";
 import child_process from "node:child_process";
-
-const [,, ...files] = process.argv;
-
-const web = new BlueWeb(files);
+import web from "./core.js";
 
 const SHORT_TAGS = {
 	r: "#room($room)",
