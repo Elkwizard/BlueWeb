@@ -376,8 +376,8 @@ function applyNouns(fact, textToNouns) {
 		...fact.text.flatMap(text => textToNouns(text.content)),
 		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
 			const nouns = textToNouns(name);
-			if (!nouns.length && mention.required)
-				console.error(styleText("red", `You mentioned @(${name}), which doesn't refer to any %noun`));
+			// if (!nouns.length && mention.required)
+			// 	console.error(styleText("red", `You mentioned @(${name}), which doesn't refer to any %noun`));
 			return nouns;
 		}))
 	]);
@@ -387,6 +387,7 @@ function parseNouns(metas) {
 	const nounNames = [];
 
 	const nameToNoun = new Map();
+	const matchNames = new Set();
 	for (const decl of metas.filter(meta => meta.cmd === "%noun")) {
 		const { name, nouns } = parseNoun(decl);
 		nounNames.push(name);
@@ -395,12 +396,11 @@ function parseNouns(metas) {
 			if (nameToNoun.has(key))
 				decl.error(`Cannot redeclare noun '${key}'`);
 			nameToNoun.set(key, noun);
+			matchNames.add(noun.name);
 		}
 	}
 
-	// console.log([...nouns.values()].join("\n"));
-
-	const regexSource = [...nameToNoun.keys()]
+	const regexSource = [...matchNames]
 		.sort((a, b) => b.length - a.length)
 		.map(name => {
 			const nameRegex = name
