@@ -69,14 +69,19 @@ server.route("GET", "/file", async (write, req) => {
 	await sendFile(write, req.url.searchParams.get("path"));
 });
 
+const resolvePath = relative => path.join(
+	path.dirname(fileURLToPath(import.meta.url)),
+	relative
+);
+
+server.route("GET", "/icon", async write => {
+	await sendFile(write, resolvePath("../blueweb-language-support/Icon.svg"));
+});
+
 server.route("GET", /(?:)/, async (write, req) => {
-	const loc = path.join(
-		path.dirname(fileURLToPath(import.meta.url)),
-		req.url.pathname
-	);
-	await sendFile(write, loc);
+	await sendFile(write, resolvePath(req.url.pathname));
 });
 
 server.open().then(() => {
-	console.log(`listening at ${server.url}...`);
+	console.log(`listening at ${server.url}/index.html...`);
 });
