@@ -10,25 +10,25 @@ const server = new Server({
 });
 
 async function writeJSON(write, data) {
-	await write(data, 200, {
+	await write(JSON.stringify(data), 200, {
 		"Content-Type": "text/json"
 	});
 }
 
 server.route("POST", "/reload", async write => {
 	web.reload();
-	await writeJSON(write, "null");
+	await writeJSON(write, null);
 });
 
 server.route("GET", "/nouns", async write => {
-	await writeJSON(write, JSON.stringify(web.nouns));
+	await writeJSON(write, web.nouns);
 });
 
 server.route("GET", "/query", async (write, { url }) => {
 	const query = url.searchParams.get("query");
 	const results = web.match(query);
 	console.log(`Matching '${query}'`);
-	await writeJSON(write, JSON.stringify(results));
+	await writeJSON(write, results);
 });
 
 server.open().then(() => {
