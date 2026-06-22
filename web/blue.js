@@ -1,8 +1,8 @@
 import structure from "./structure.js";
 import evaluate from "./evaluate.js";
-import { AST, parse } from "./grammar/parse.js";
+import { AST, parse } from "../grammar/parse.js";
 import lower from "./lower.js";
-import { getAllFiles } from "./directoryTree.js";
+import { getAllFiles } from "../directoryTree.js";
 
 export default class BlueWeb {
 	constructor(getSources) {

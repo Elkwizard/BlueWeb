@@ -8,6 +8,10 @@
 	grid-template-columns: repeat(10, 1fr);
 }
 
+.untagged .card:not(:has(.tags:empty), .selected, .shown) {
+	display: none;
+}
+
 #wrapper {
 	display: grid;
 	grid-template-columns: repeat(5, 1fr);

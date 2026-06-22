@@ -1,4 +1,4 @@
-import { AST } from "./grammar/parse.js";
+import { AST } from "../grammar/parse.js";
 import { Tag, Text, Mention, parsePieces } from "./pieces.js";
 
 export default function lower(root) {

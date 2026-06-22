@@ -1,5 +1,5 @@
 import color from "./color.js";
-import { AST } from "./grammar/parse.js";
+import { AST } from "../grammar/parse.js";
 import { fuseText, Mention, parsePieces, Tag, Text } from "./pieces.js";
 
 const setEquals = (a, b) => a.symmetricDifference(b).size === 0;

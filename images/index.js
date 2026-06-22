@@ -95,6 +95,8 @@ addEventListener("load", async () => {
 			document.body.classList.toggle("hidden-tags");
 		} else if (key === "z") {
 			document.body.classList.toggle("zoomed-out");
+		} else if (key === "u") {
+			document.body.classList.toggle("untagged");
 		}
 	});
 	

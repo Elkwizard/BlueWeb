@@ -1,6 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
-import BlueWeb from "./blue.js";
+import BlueWeb from "./web/blue.js";
 import { getAllFiles } from "./directoryTree.js";
 
 const [,, ...files] = process.argv;

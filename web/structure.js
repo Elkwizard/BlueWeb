@@ -1,4 +1,4 @@
-import { AST } from "./grammar/parse.js";
+import { AST } from "../grammar/parse.js";
 import { fuseText, Mention, Tag, Text } from "./pieces.js";
 
 const generateID = () => Math.random().toString(36).slice(2);

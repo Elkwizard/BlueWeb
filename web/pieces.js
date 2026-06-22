@@ -1,5 +1,5 @@
 import color from "./color.js";
-import { AST, parse } from "./grammar/parseFact.js";
+import { AST, parse } from "../grammar/parseFact.js";
 
 export class Tag {
 	constructor(name, params = []) {
