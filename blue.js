@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import structure from "./structure.js";
 import evaluate from "./evaluate.js";
 import { AST, parse } from "./grammar/parse.js";
@@ -7,8 +5,8 @@ import lower from "./lower.js";
 import { getAllFiles } from "./directoryTree.js";
 
 export default class BlueWeb {
-	constructor(sources) {
-		this.sources = sources;
+	constructor(getSources) {
+		this.getSources = getSources;
 		this.reload();
 	}
 	get nouns() {
@@ -47,14 +45,10 @@ export default class BlueWeb {
 		};
 	}
 	reload() {
-		const files = getAllFiles(this.sources)
-			.filter(file => path.extname(file) === ".blue");
-		
 		const root = lower(AST.make.root(
-			files.flatMap(file => {
-				const content = fs.readFileSync(file, "utf-8")
-					.replaceAll("\r", "");
-				const { decls = [] } = parse(content, { filename: file });
+			this.getSources().flatMap(({ name, content }) => {
+				content = content.replaceAll("\r", "");
+				const { decls = [] } = parse(content, { filename: name });
 
 				decls.push(AST.make.Header("%"), AST.make.BackHeader("-%"));
 				return decls;
