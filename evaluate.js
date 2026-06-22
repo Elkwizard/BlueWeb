@@ -1,3 +1,4 @@
+import color from "./color.js";
 import { AST } from "./grammar/parse.js";
 import { fuseText, Mention, parsePieces, Tag, Text } from "./pieces.js";
 
@@ -376,7 +377,7 @@ function applyNouns(fact, textToNouns) {
 		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
 			const nouns = textToNouns(name);
 			if (!nouns.length && mention.required)
-				console.error(`You mentioned @(${name}), which doesn't refer to any %noun`);
+				console.error(color(31, `You mentioned @(${name}), which doesn't refer to any %noun`));
 			return nouns;
 		}))
 	]);

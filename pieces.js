@@ -1,4 +1,4 @@
-import { styleText } from "node:util";
+import color from "./color.js";
 import { AST, parse } from "./grammar/parseFact.js";
 
 export class Tag {
@@ -18,7 +18,7 @@ export class Tag {
 		};
 	}
 	toString() {
-		return styleText("green", `#${this.id}`);
+		return color(32, `#${this.id}`);
 	}
 }
 
@@ -31,11 +31,11 @@ export class Mention {
 		return {
 			type: "mention",
 			string: `@(${this.names.join(", ")})`,
-			...this
+			names: this.names
 		};
 	}
 	toString() {
-		return styleText("yellow", `@(${this.names.join(", ")})`);
+		return color(33, `@(${this.names.join(", ")})`);
 	}
 }
 
