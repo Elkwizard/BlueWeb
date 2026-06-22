@@ -1,4 +1,3 @@
-import { styleText } from "node:util";
 import { AST } from "./grammar/parse.js";
 import { fuseText, Mention, parsePieces, Tag, Text } from "./pieces.js";
 
@@ -376,8 +375,8 @@ function applyNouns(fact, textToNouns) {
 		...fact.text.flatMap(text => textToNouns(text.content)),
 		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
 			const nouns = textToNouns(name);
-			// if (!nouns.length && mention.required)
-			// 	console.error(styleText("red", `You mentioned @(${name}), which doesn't refer to any %noun`));
+			if (!nouns.length && mention.required)
+				console.error(`You mentioned @(${name}), which doesn't refer to any %noun`);
 			return nouns;
 		}))
 	]);
