@@ -11,4 +11,6 @@ const getSources = () => {
 		.map(file => ({ name: file, content: fs.readFileSync(file, "utf-8") }));
 };
 
-export default new BlueWeb(getSources);
+const web = new BlueWeb(getSources);
+await web.reload();
+export default web;

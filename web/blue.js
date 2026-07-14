@@ -2,14 +2,12 @@ import structure from "./structure.js";
 import evaluate from "./evaluate.js";
 import { AST, parse } from "../grammar/parse.js";
 import lower from "./lower.js";
-import { getAllFiles } from "../directoryTree.js";
 
 export default class BlueWeb {
 	constructor(getSources) {
 		this.getSources = getSources;
-		this.reload();
 	}
-	get nouns() {
+	async getNouns() {
 		return this.context.nouns;
 	}
 	/**
@@ -26,7 +24,7 @@ export default class BlueWeb {
 	 * 	matches?: { fact: Piece[], vars: [string, string][] }[]
 	 * }}
 	 */
-	match(query) {
+	async match(query) {
 		let matcher, matches, error;
 		try {
 			matcher = this.context.createMatcher(query);
@@ -44,9 +42,9 @@ export default class BlueWeb {
 			}))
 		};
 	}
-	reload() {
+	async reload() {
 		const root = lower(AST.make.root(
-			this.getSources().flatMap(({ name, content }) => {
+			(await this.getSources()).flatMap(({ name, content }) => {
 				content = content.replaceAll("\r", "");
 				const { decls = [] } = parse(content, { filename: name });
 

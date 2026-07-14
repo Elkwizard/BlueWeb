@@ -48,7 +48,7 @@ const formatVar = (k, [...v]) => {
 	return styleText("red", `${k} = ${value}`);
 };
 
-process.stdin.on("data", buffer => {
+process.stdin.on("data", async buffer => {
 	let text = buffer
 		.toString()
 		.trim()
@@ -59,7 +59,7 @@ process.stdin.on("data", buffer => {
 	if (text === "RELOAD") {
 		console.log(styleText("green", "Reloading..."));
 		try {
-			web.reload();
+			await web.reload();
 			console.log(styleText("green", "Reloaded.\n"));
 		} catch (err) {
 			console.log(styleText("red", `Failed to reload: ${err.stack}\n`));
@@ -69,8 +69,8 @@ process.stdin.on("data", buffer => {
 
 	const short = text.match(/^-*/)[0].length;
 	if (short) text = text.slice(short).trim();
-	const { matcher, error, matches } = web.match(text);
-	
+	const { matcher, error, matches } = await web.match(text);
+
 	console.log(styleText("blue", `=== MATCHING ${matcher ? formatMatcher(matcher) : "<INVALID>"} ===`));
 
 	if (error) {

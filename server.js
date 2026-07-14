@@ -16,17 +16,17 @@ async function writeJSON(write, data) {
 }
 
 server.route("POST", "/reload", async write => {
-	web.reload();
+	await web.reload();
 	await writeJSON(write, null);
 });
 
 server.route("GET", "/nouns", async write => {
-	await writeJSON(write, web.nouns);
+	await writeJSON(write, await web.getNouns());
 });
 
 server.route("GET", "/query", async (write, { url }) => {
 	const query = url.searchParams.get("query");
-	const results = web.match(query);
+	const results = await web.match(query);
 	console.log(`Matching '${query}'`);
 	await writeJSON(write, results);
 });
