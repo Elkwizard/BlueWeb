@@ -3,3 +3,4 @@ grammar/*.js
 *.dot
 *.svg
 !blueweb-language-support/**
+blueweb-language-support/*.vsix
