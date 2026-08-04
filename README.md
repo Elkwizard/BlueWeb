@@ -1,0 +1,2 @@
+# BlueWeb
+BlueWeb is a NodeJS-powered system for organizing one's personal knowledge of a piece of multimedia fiction, originally created to serve as a wiki engine for Blue Prince and the Cosmere. It features image and text tagging systems, as well as a way to quickly query arbitrary tag/text combinations. It is designed to be lightweight and easy to write. The text tagging system, based on `.blue` files, has VSCode syntax highlighting provided by the blueweb-language-support subfolder.
