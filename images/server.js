@@ -11,8 +11,8 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
 const uuid = crypto.randomUUID();
 
-const { positionals, values: {
-	output, json, port
+const { values: {
+	output, json, port, imageRoot
 } } = parseArgs({
 	options: {
 		output: {
@@ -29,9 +29,13 @@ const { positionals, values: {
 			type: "string",
 			short: "p",
 			default: "8100"
+		},
+		imageRoot: {
+			type: "string",
+			short: "i"
 		}
 	},
-	allowPositionals: true
+	allowPositionals: false
 });
 
 const server = new Server({
@@ -41,7 +45,7 @@ const server = new Server({
 });
 
 server.route("GET", "/images", async write => {
-	const imageFiles = getAllFiles(positionals, false)
+	const imageFiles = fs.readdirSync(imageRoot)
 		.filter(file => IMAGE_EXTS.has(path.extname(file).toLowerCase()));
 	await write(JSON.stringify(imageFiles));
 });
@@ -66,7 +70,9 @@ server.route("PUT", "/json", async (write, req) => {
 });
 
 server.route("GET", "/file", async (write, req) => {
-	await sendFile(write, req.url.searchParams.get("path"));
+	await sendFile(write, path.join(
+		imageRoot, req.url.searchParams.get("path")
+	));
 });
 
 const resolvePath = relative => path.join(
