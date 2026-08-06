@@ -5,6 +5,7 @@ import http from "node:http";
 import { getAllFiles } from "../directoryTree.js";
 import { fileURLToPath } from "node:url";
 import { Server, MIMES, sendFile } from "../serverLib.js";
+import createBlueWeb from "./blueify.js";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
