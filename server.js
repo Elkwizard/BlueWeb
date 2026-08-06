@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import web from "./core.js";
-import { Server, sendFile } from "/G:/My Drive/Desktop/ServerLib/server.mjs";
+import { Server, sendFile } from "./serverLib.js";
 
 const server = new Server({
 	protocol: "http",

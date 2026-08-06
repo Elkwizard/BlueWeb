@@ -2,5 +2,6 @@ test
 grammar/*.js
 *.dot
 *.svg
+.env
 !blueweb-language-support/**
 blueweb-language-support/*.vsix
