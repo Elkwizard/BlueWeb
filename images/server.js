@@ -63,7 +63,7 @@ server.route("PUT", "/json", async (write, req) => {
 	const { data, time } = JSON.parse(await req.body);
 	if (!lastUpdateTime || time > lastUpdateTime) {
 		lastUpdateTime = time;
-		await fs.promises.writeFile(json, JSON.stringify(data), "utf-8");
+		await fs.promises.writeFile(json, JSON.stringify(data, undefined, "\t"), "utf-8");
 		fs.promises.writeFile(output, createBlueWeb(data), "utf-8");
 	}
 	await write("null");
