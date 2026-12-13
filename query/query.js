@@ -87,7 +87,7 @@ class Literal extends Operator {
 
 function parse(query) {
 	const tokens = query
-		.split(/([\w\s]+|[()]|(?:\#\w+|@)(?:\(.*?\))?)?/g)
+		.split(/([\w\s]+|[()]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
 		.map(tok => tok.trim())
 		.filter(Boolean)
 		.map(tok => {
