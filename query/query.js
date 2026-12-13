@@ -25,11 +25,19 @@ function setMerge(a, b, op) {
 	a = createResultMap(a);
 	b = createResultMap(b);
 	const keys = new Set(a.keys())[op](new Set(b.keys()));
-	return [...keys].map(key => a.get(key) ?? b.get(key));
+	return [...keys].map(key => {
+		const matchA = a.get(key);
+		const matchB = b.get(key);
+		return {
+			fact: matchA?.fact ?? matchB?.fact,
+			vars: [...matchA?.vars ?? [], ...matchB?.vars ?? []]
+		};
+	});
 }
 
-class BinaryOperator {
+class BinaryOperator extends Operator {
 	constructor(a, b) {
+		super();
 		this.a = a;
 		this.b = b;
 	}
