@@ -1,7 +1,5 @@
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import web from "./core.js";
-import { Server, sendFile } from "./serverLib.js";
+import { Server } from "./serverLib.js";
 
 const server = new Server({
 	protocol: "http",
@@ -24,12 +22,17 @@ server.route("GET", "/nouns", async write => {
 	await writeJSON(write, await web.getNouns());
 });
 
-server.route("GET", "/query", async (write, { url }) => {
-	const query = url.searchParams.get("query");
-	const results = await web.match(query);
-	console.log(`Matching '${query}'`);
-	await writeJSON(write, results);
-});
+function createMatchRoute(type) {
+	server.route("GET", `/${type}`, async (write, { url }) => {
+		const query = url.searchParams.get("query");
+		const results = await web[type](query);
+		console.log(`Matching '${query}' via ${type.toUpperCase()}`);
+		await writeJSON(write, results);
+	});
+}
+
+createMatchRoute("match");
+createMatchRoute("query");
 
 server.open().then(() => {
 	console.log(`Listening at ${server.url}...`);

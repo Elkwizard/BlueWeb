@@ -2,6 +2,23 @@ import structure from "./structure.js";
 import evaluate from "./evaluate.js";
 import { AST, parse } from "../grammar/parse.js";
 import lower from "./lower.js";
+import { query } from "../query/query.js";
+
+/**
+ * @typedef {(
+ *	{ type: "text", content: string } |
+ *	{ type: "tag", name: string, string: string, params: string[] } |
+ *	{ type: "mention", names: string[], string: string }
+ * )} Piece
+ */
+
+/**
+ * @typedef {{
+ *  error?: string
+ * 	matcher?: Piece[],
+ * 	matches?: { fact: Piece[], vars: [string, string][] }[]
+ * }} QueryResult
+ */
 
 export default class BlueWeb {
 	constructor(getSources) {
@@ -11,18 +28,15 @@ export default class BlueWeb {
 		return this.context.nouns;
 	}
 	/**
-	 * 
-	 * @typedef {(
-	 *	{ type: "text", content: string } |
-	 *	{ type: "tag", name: string, string: string, params: string[] } |
-	 *	{ type: "mention", names: string[], string: string }
-	 * )} Piece
+	 * @param {string} text 
+	 * @returns {QueryResult}
+	 */
+	async query(text) {
+		return query(this, text);
+	}
+	/**
 	 * @param {string} query 
-	 * @returns {{
-	 *  error?: string
-	 * 	matcher?: Piece[],
-	 * 	matches?: { fact: Piece[], vars: [string, string][] }[]
-	 * }}
+	 * @returns {QueryResult}
 	 */
 	async match(query) {
 		let matcher, matches, error;

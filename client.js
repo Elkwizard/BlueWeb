@@ -16,8 +16,11 @@ class BlueWeb {
 	async getNouns() {
 		return this.#fetchJSON("GET", "/nouns");
 	}
-	async match(query) {
+	async query(query) {
 		return this.#fetchJSON("GET", `/query?${new URLSearchParams({ query })}`);
+	}
+	async match(query) {
+		return this.#fetchJSON("GET", `/match?${new URLSearchParams({ query })}`);
 	}
 	async reload() {
 		await this.#fetchJSON("POST", "/reload");
