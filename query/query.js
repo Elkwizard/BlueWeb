@@ -87,7 +87,7 @@ class Literal extends Operator {
 
 function parse(query) {
 	const tokens = query
-		.split(/([\w\s]+|[()]|(?:\#\w+|@)\s*(?:\(.*?\))?)?/g)
+		.split(/([\w\s]+|[()]|(?:\#\w+|@)(?:\(.*?\))?)?/g)
 		.map(tok => tok.trim())
 		.filter(Boolean)
 		.map(tok => {
@@ -116,13 +116,15 @@ function parse(query) {
 
 	function createOperatorParser(Node, type, op, parseOperand) {
 		return () => {
-			const a = parseOperand();
-			if (!a) return null;
-			if (!peek(type)) return a;
-			take(type);
-			const b = parseOperand();
-			if (!b) throw new Error(`Missing right-hand operand to '${op}'`);
-			return new Node(a, b);
+			let term = parseOperand();
+			if (!term) return null;
+			while (true) {
+				if (!peek(type)) return term;
+				take(type);
+				const next = parseOperand();
+				if (!next) throw new Error(`Missing right-hand operand to '${op}'`);
+				term = new Node(term, next);
+			}
 		};
 	}
 
@@ -167,6 +169,7 @@ export async function query(web, text) {
 			matches: await parsed.eval(web)
 		};
 	} catch (err) {
+		console.error(err);
 		return { error: err.stack };
 	}
 }

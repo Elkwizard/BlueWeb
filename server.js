@@ -25,8 +25,8 @@ server.route("GET", "/nouns", async write => {
 function createMatchRoute(type) {
 	server.route("GET", `/${type}`, async (write, { url }) => {
 		const query = url.searchParams.get("query");
-		const results = await web[type](query);
 		console.log(`Matching '${query}' via ${type.toUpperCase()}`);
+		const results = await web[type](query);
 		await writeJSON(write, results);
 	});
 }
