@@ -1,7 +1,6 @@
 import { AST } from "../grammar/parse.js";
 import { fuseText, Mention, Tag, Text } from "./pieces.js";
-
-const generateID = () => Math.random().toString(36).slice(2);
+import { generateID } from "./util.js";
 
 function lowerLists(root) {
 	root.transform(AST.Meta, meta => {

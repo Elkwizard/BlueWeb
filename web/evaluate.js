@@ -1,6 +1,7 @@
 import color from "./color.js";
 import { AST } from "../grammar/parse.js";
 import { fuseText, Mention, parsePieces, Tag, Text } from "./pieces.js";
+import { crossProduct } from "./util.js";
 
 const setEquals = (a, b) => a.symmetricDifference(b).size === 0;
 const lexLess = (a, b) => {
@@ -28,13 +29,13 @@ class Fact {
 		this.mentions = mentions;
 	}
 	get textContent() {
-		return this.text.map(text => text.content).join(" ");
+		return this._textContent ??= this.text.map(text => text.content).join(" ");
 	}
 	get mentioned() {
 		return new Set(this.mentions.flatMap(mention => mention.names));
 	}
 	get tagIds() {
-		return new Set([...this.tags.values()].flat().map(tag => tag.id));
+		return this._tagIds ??= new Set([...this.tags.values()].flat().map(tag => tag.id));
 	}
 	get pieces() {
 		return [
@@ -68,7 +69,8 @@ class Fact {
 	}
 	with(extra) {
 		if (!extra.length) return this;
-		return Fact.fromPieces([...this.pieces, ...extra]);
+		const result = Fact.fromPieces([...this.pieces, ...extra]);
+		return result.equals(this) ? this : result;
 	}
 	toString() {
 		return this.pieces.join(" ");
@@ -101,6 +103,7 @@ class Rule {
 		this.pattern = pattern;
 		this.matcher = new Matcher(this.pattern, node);
 		this.body = body;
+		this.handled = new WeakSet();
 	}
 	applyOne(fact, vars) {
 		const finalize = token => {
@@ -124,33 +127,24 @@ class Rule {
 			return piece;
 		});
 	}
-	*crossProduct(entries) {
-		if (!entries.length) {
-			yield [];
-			return;
-		}
-
-		const [[key, values], ...rest] = entries;
-
-		for (const value of values)
-			for (const entries of this.crossProduct(rest))
-				yield [[key, value], ...entries];
-	}
 	apply(db) {
 		let changed = 0;
 
 		for (const { fact, vars } of this.matcher.match(db)) {
-			const varsOptions = [...this.crossProduct([...vars])]
+			if (this.handled.has(fact)) continue;
+
+			const varsOptions = [...crossProduct([...vars])]
 				.map(entries => new Map(entries));
 
 			const newFact = fact.with(
 				varsOptions.flatMap(vars => this.applyOne(fact, vars))
 			);
 
-			if (!fact.equals(newFact)) {
+			if (fact !== newFact) {
 				// console.log(`TRANSFORMED VIA ${this}:\n${fact}\n${newFact}`);
 				changed++;
 				db.replace(fact, newFact);
+				this.handled.add(newFact);
 			}
 		}
 		
@@ -219,7 +213,6 @@ class Matcher {
 
 class Index {
 	constructor(itemToKeys) {
-		this.items = new Set();
 		this.itemToKeys = itemToKeys;
 		this.keyToItems = new Map();
 	}
@@ -227,7 +220,6 @@ class Index {
 		return this.keyToItems.get(key) ?? new Set();
 	}
 	add(item) {
-		this.items.add(item);
 		const keys = this.itemToKeys(item);
 		for (const key of keys) {
 			if (!this.keyToItems.has(key))
@@ -236,10 +228,6 @@ class Index {
 		}
 	}
 	delete(item) {
-		if (!this.items.has(item))
-			return false;
-
-		this.items.delete(item);
 		const keys = this.itemToKeys(item);
 		for (const key of keys)
 			this.keyToItems.get(key).delete(item);
@@ -250,18 +238,15 @@ class Index {
 		this.delete(item);
 		this.add(newItem);
 	}
-	query(item) {
+	query(item, all) {
 		const keys = this.itemToKeys(item);
 
-		if (!keys.length) return new Set(this.items);
+		if (!keys.length) return new Set(all);
 		
-		return new Set(keys.reduce(
-			(current, key) => {
-				const matches = this.#getItems(key);
-				return current.filter(item => matches.has(item));
-			},
-			[...this.#getItems(keys[0])]
-		));
+		return keys.reduce(
+			(current, key) => current.intersection(this.#getItems(key)),
+			this.#getItems(keys[0])
+		);
 	}
 }
 
@@ -287,14 +272,16 @@ class FactSet {
 	delete(fact) {
 		this.facts.delete(fact);
 		this.byTag.delete(fact);
-		return this.byWord.delete(fact);
+		this.byWord.delete(fact);
 	}
 	replace(fact, newFact) {
 		this.delete(fact);
 		this.add(newFact);
 	}
 	query(fact) {
-		return this.byTag.query(fact).intersection(this.byWord.query(fact));
+		const matchingTag = this.byTag.query(fact, this.facts);
+		const matchingWord = this.byWord.query(fact, this.facts);
+		return matchingTag.intersection(matchingWord);
 	}
 	static one(fact) {
 		const result = new FactSet();
@@ -371,8 +358,10 @@ function parseFact(fact) {
 	return Fact.fromPieces(fuseText(fact._pieces));
 }
 
-function applyNouns(fact, textToNouns) {
-	return fact.with([
+const nounAppliedFacts = new WeakSet();
+function applyNounsOne(fact, textToNouns) {
+	if (nounAppliedFacts.has(fact)) return fact;
+	const newFact = fact.with([
 		...fact.text.flatMap(text => textToNouns(text.content)),
 		...fact.mentions.flatMap(mention => mention.names.flatMap(name => {
 			const nouns = textToNouns(name);
@@ -381,6 +370,15 @@ function applyNouns(fact, textToNouns) {
 			return nouns;
 		}))
 	]);
+	nounAppliedFacts.add(newFact);
+	return newFact;
+}
+
+function applyNouns(db, textToNouns) {
+	for (const fact of db) {
+		const newFact = applyNounsOne(fact, textToNouns);
+		if (newFact !== fact) db.replace(fact, newFact);
+	}
 }
 
 function parseNouns(metas) {
@@ -417,15 +415,31 @@ function parseNouns(metas) {
 	
 	const textToNouns = text => {
 		if (!nameToNoun.size) return [];
-		const matched = [...text.matchAll(regex)]
-			.map(match => nameToNoun.get(match[0].toLowerCase()));
-		return matched.flatMap(noun => noun.traits);
+		return [...text.matchAll(regex)]
+			.flatMap(match => nameToNoun.get(match[0].toLowerCase()).traits);
 	};
 
 	return {
 		nouns: nounNames,
 		textToNouns
 	};
+}
+
+let name = null;
+const t = id => {
+	if (name) {
+		console.timeEnd(name);
+		name = null;
+	}
+	
+	if (id) console.time(name = id);
+}
+
+function fixed(fn, limit = 500) {
+	for (let i = 0; i < limit; i++)
+		if (!fn()) return i;
+	
+	throw new Error(`Iteration limit exceeded, please check your %rules`);
 }
 
 export default function evaluate(root) {
@@ -436,30 +450,34 @@ export default function evaluate(root) {
 	const rules = metas
 		.filter(decl => decl.cmd === "%rule")
 		.map(parseRule);
+
 	let db = FactSet.from(
 		root.decls
 			.filter(decl => decl instanceof AST.Fact)
 			.map(parseFact)
 	);
 
-	let changed;
-	let steps = 0;
-	do {
-		if (steps++ > 500)
-			throw new Error(`Iteration limit exceeded, please check your %rules`);
+	let steps = fixed(() => {
+		t("noun application");
+		applyNouns(db, textToNouns);
 
-		changed = 0;
-		
-		db = FactSet.from([...db].map(fact => applyNouns(fact, textToNouns)));
-
-		for (const rule of rules)
-			changed += rule.apply(db);
-	} while (changed > 0);
+		return fixed(() => {
+			t("rule application");
+			let changed = 0;
+			for (const rule of rules)
+				changed += rule.apply(db);
+			return changed;
+		});
+	});
 	
 	const createMatcher = text => {
-		const fact = applyNouns(Fact.fromPieces(parsePieces(text)), textToNouns);
+		const fact = applyNounsOne(Fact.fromPieces(parsePieces(text)), textToNouns);
 		return new Matcher(fact.pieces);
 	};
+
+	t();
+
+	console.log(steps);
 
 	return { db, createMatcher, nouns };
 }

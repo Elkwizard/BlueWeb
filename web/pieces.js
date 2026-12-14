@@ -5,16 +5,19 @@ export class Tag {
 	constructor(name, params = []) {
 		this.name = name;
 		this.params = params;
-	}
-	get id() {
-		if (!this.params.length) return this.name;
-		return `${this.name}(${this.params.join(", ")})`;
+
+		if (this.params.length) {
+			this.id = `${this.name}(${this.params.join(", ")})`;
+		} else {
+			this.id = this.name;
+		}
 	}
 	toJSON() {
 		return {
 			type: "tag",
 			string: `#${this.id}`,
-			...this
+			name: this.name,
+			params: this.params
 		};
 	}
 	toString() {

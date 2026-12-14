@@ -57,17 +57,25 @@ export default class BlueWeb {
 		};
 	}
 	async reload() {
-		const root = lower(AST.make.root(
-			(await this.getSources()).flatMap(({ name, content }) => {
-				content = content.replaceAll("\r", "");
-				const { decls = [] } = parse(content, { filename: name });
-
-				decls.push(AST.make.Header("%"), AST.make.BackHeader("-%"));
-				return decls;
-			})
-		));
-
-		structure(root);
-		this.context = evaluate(root);
+		try {
+			const root = lower(AST.make.root(
+				(await this.getSources()).flatMap(({ name, content }) => {
+					content = content.replaceAll("\r", "");
+					const { decls = [] } = parse(content, { filename: name });
+	
+					decls.push(AST.make.Header("%"), AST.make.BackHeader("-%"));
+					return decls;
+				})
+			));
+	
+			structure(root);
+			
+			console.time("evaluate");
+			this.context = evaluate(root);
+			console.timeEnd("evaluate");
+		} catch (err) {
+			if (!this.context) throw err;
+			console.error(err);
+		}
 	}
 }

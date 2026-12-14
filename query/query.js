@@ -1,5 +1,7 @@
-class Operator {
-	async eval(web) {
+import { crossProduct, generateID } from "../web/util.js";
+
+class Expression {
+	async eval(web, scope) {
 
 	}
 	toJSON() {
@@ -8,6 +10,19 @@ class Operator {
 			...this
 		};
 	}
+}
+
+function lookup(scope, name) {
+	return scope.get(name);
+}
+function update(scope, name, value) {
+	scope = new Map(scope);
+	scope.set(name, value);
+	return scope;
+}
+function substitute(string, scope) {
+	return string
+		.replace(/\$\w*/g, name => lookup(scope, name) ?? name);
 }
 
 function createResultMap(results) {
@@ -35,17 +50,23 @@ function setMerge(a, b, op) {
 	});
 }
 
-class BinaryOperator extends Operator {
+class BinaryOperator extends Expression {
 	constructor(a, b) {
 		super();
 		this.a = a;
 		this.b = b;
 	}
-	async eval(web) {
+	transform(fn) {
+		return fn(new BinaryOperator(
+			this.a.transform(fn),
+			this.b.transform(fn)
+		));
+	}
+	async eval(web, scope) {
 		return this.merge(
 			...await Promise.all([
-				this.a.eval(web),
-				this.b.eval(web)
+				this.a.eval(web, scope),
+				this.b.eval(web, scope)
 			])
 		);
 	}
@@ -58,24 +79,72 @@ class Intersection extends BinaryOperator {
 }
 
 class Difference extends BinaryOperator {
+	static sym = "-";
 	merge(a, b) {
 		return setMerge(a, b, "difference");
 	}
 }
 
 class Union extends BinaryOperator {
+	static sym = "+";
 	merge(a, b) {
 		return setMerge(a, b, "union");
 	}
 }
 
-class Literal extends Operator {
-	constructor(value) {
-		super();
-		this.value = value;
+class Pipe extends BinaryOperator {
+	static sym = "|";
+	static right = true;
+	async eval(web, scope) {
+		const src = await this.a.eval(web, scope);
+		const groupedSubmatchPromises = src
+			.map(match => {
+				const submatchPromises = [...crossProduct(match.vars)]
+					.map(entries => {
+						const pipeScope = entries.reduce(
+							(env, [name, value]) => update(env, name, value),
+							scope
+						);
+						console.log(pipeScope);
+						return this.b.eval(web, pipeScope);
+					});
+
+				return Promise.all(submatchPromises);
+			});
+
+		const groupedSubmatches = await Promise.all(groupedSubmatchPromises);
+		console.log(groupedSubmatches);
+		return groupedSubmatches.flat(2);
 	}
-	async eval(web) {
-		const match = await web.match(this.value);
+}
+
+class Value extends Expression {
+	constructor(content) {
+		super();
+		this.content = content;
+	}
+	async eval(web, scope) {
+		const content = substitute(this.content, scope);
+		return [{
+			fact: [
+				{ type: "text", content },
+				{ type: "tag", name: "web-id", params: [generateID()] }
+			],
+			vars: []
+		}];
+	}
+}
+
+class Literal extends Expression {
+	constructor(content) {
+		super();
+		this.content = content;
+	}
+	transform(fn) {
+		return fn(this);
+	}
+	async eval(web, scope) {
+		const match = await web.match(substitute(this.content, scope));
 		if (match.error) {
 			const err = new Error();
 			err.stack = match.error;
@@ -86,8 +155,10 @@ class Literal extends Operator {
 }
 
 function parse(query) {
+	const operators = [Difference, Union, Pipe];
+
 	const tokens = query
-		.split(/([\w\s]+|[()]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
+		.split(/([$\w\s]+|[=()|+-]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
 		.map(tok => tok.trim())
 		.filter(Boolean)
 		.map(tok => {
@@ -95,10 +166,13 @@ function parse(query) {
 				return { type: "open" };
 			if (tok === ")")
 				return { type: "close" };
-			if (tok === "-")
-				return { type: "difference" };
-			if (tok === "+")
-				return { type: "union" };
+			if (tok === "=")
+				return { type: "value" };
+			
+			const op = operators.find(op => op.sym === tok);
+			if (op)
+				return { type: op.name };
+			
 			return { type: "literal", content: tok };
 		});
 
@@ -114,30 +188,39 @@ function parse(query) {
 		return tok.content;
 	}
 
-	function createOperatorParser(Node, type, op, parseOperand) {
+	function createOperatorParser(Node, parseOperand) {
 		return () => {
-			let term = parseOperand();
-			if (!term) return null;
+			const terms = [parseOperand()];
+			if (!terms[0]) return null;
 			while (true) {
-				if (!peek(type)) return term;
-				take(type);
+				if (!peek(Node.name))
+					return terms[Node.right ? "reduceRight" : "reduce"](
+						(a, b) => Node.right ? new Node(b, a) : new Node(a, b)
+					);
+				
+				take();
 				const next = parseOperand();
-				if (!next) throw new Error(`Missing right-hand operand to '${op}'`);
-				term = new Node(term, next);
+				if (!next) throw new Error(`Missing right-hand operand to '${Node.sym}'`);
+				terms.push(next);
 			}
 		};
 	}
 
 	function parseTerm() {
 		if (peek("open")) {
-			take("open");
+			take();
 			const value = parseExpression();
 			take("close");
 			return value;
 		}
 
 		if (peek("literal"))
-			return new Literal(take("literal"));
+			return new Literal(take());
+
+		if (peek("value")) {
+			take();
+			return new Value(take("literal"));
+		}
 
 		return null;
 	}
@@ -153,10 +236,10 @@ function parse(query) {
 		return term;
 	}
 
-	const parseDifference = createOperatorParser(Difference, "difference", "-", parseIntersection);
-	const parseUnion = createOperatorParser(Union, "union", "+", parseDifference);
-
-	const parseExpression = parseUnion;
+	const parseExpression = operators.reduce(
+		(parse, operator) => createOperatorParser(operator, parse),
+		parseIntersection
+	);
 
 	return parseExpression();
 }
@@ -166,7 +249,7 @@ export async function query(web, text) {
 		const parsed = parse(text);
 		return {
 			matcher: parsed,
-			matches: await parsed.eval(web)
+			matches: await parsed.eval(web, new Map())
 		};
 	} catch (err) {
 		console.error(err);
