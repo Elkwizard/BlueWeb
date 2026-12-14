@@ -24,15 +24,21 @@ function substitute(string, scope) {
 	return string
 		.replace(/\$\w*/g, name => lookup(scope, name) ?? name);
 }
-
-function createFact(fact, vars) {
+function createMatch(fact, vars, id = generateID()) {
 	return {
 		fact: [
-			...fact,
-			{ type: "tag", name: "web-id", params: [generateID()] }
+			...fact.filter(piece => piece.name !== "web-id"),
+			{ type: "tag", name: "web-id", params: [id] }
 		],
 		vars
 	};
+}
+
+function matchToString(match) {
+	return match.fact
+		.filter(piece => piece.type === "text")
+		.map(piece => piece.content)
+		.join(" ");
 }
 
 function createResultMap(results) {
@@ -45,7 +51,6 @@ function createResultMap(results) {
 	}
 	return idToResult;
 }
-
 function setMerge(a, b, op) {
 	a = createResultMap(a);
 	b = createResultMap(b);
@@ -58,6 +63,9 @@ function setMerge(a, b, op) {
 			vars: [...matchA?.vars ?? [], ...matchB?.vars ?? []]
 		};
 	});
+}
+function deduplicate(results) {
+	return setMerge(results, [], "union");
 }
 
 class BinaryOperator extends Expression {
@@ -102,27 +110,43 @@ class Union extends BinaryOperator {
 	}
 }
 
-class Pipe extends BinaryOperator {
-	static sym = "|";
-	static right = true;
+class Sequence extends BinaryOperator {
 	async eval(web, scope) {
 		const src = await this.a.eval(web, scope);
 		const groupedSubmatchPromises = src
 			.map(match => {
 				const submatchPromises = [...crossProduct(match.vars)]
-					.map(entries => {
+					.map(async entries => {
 						const pipeScope = entries.reduce(
 							(env, [name, value]) => update(env, name, value),
 							scope
 						);
-						return this.b.eval(web, pipeScope);
+						const submatches = await this.b.eval(web, pipeScope);
+						return submatches
+							.flatMap(submatch => this.sequence(match, submatch))
 					});
 
 				return Promise.all(submatchPromises);
 			});
 
 		const groupedSubmatches = await Promise.all(groupedSubmatchPromises);
-		return groupedSubmatches.flat(2);
+		return deduplicate(groupedSubmatches.flat(2));
+	}
+}
+
+class Pipe extends Sequence {
+	static sym = "|";
+	static right = true;
+	sequence(a, b) {
+		return b;
+	}
+}
+
+class Unique extends Sequence {
+	static sym = "@";
+	static right = true;
+	sequence(a, b) {
+		return createMatch(a.fact, a.vars, matchToString(b));
 	}
 }
 
@@ -133,7 +157,7 @@ class Value extends Expression {
 	}
 	async eval(web, scope) {
 		const content = substitute(this.content, scope);
-		return [createFact(
+		return [createMatch(
 			[{ type: "text", content }], []
 		)];
 	}
@@ -147,13 +171,9 @@ class Variable extends Expression {
 	}
 	async eval(web, scope) {
 		const values = (await this.value.eval(web, scope))
-			.map(match => match.fact
-				.filter(piece => piece.type === "text")
-				.map(piece => piece.content)
-				.join(" ")
-			);
+			.map(matchToString);
 		
-		return [createFact(
+		return [createMatch(
 			[], [[this.name, values]]
 		)];
 	}
@@ -179,10 +199,10 @@ class Literal extends Expression {
 }
 
 function parse(query) {
-	const operators = [Difference, Union, Pipe];
+	const operators = [Difference, Union, Unique, Pipe];
 
 	const tokens = query
-		.split(/([$\w\s]+|[=()|+!-]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
+		.split(/([$\w\s]+|[=@()|+!-]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
 		.map(tok => tok.trim())
 		.filter(Boolean)
 		.map(tok => {
@@ -281,6 +301,7 @@ function parse(query) {
 export async function query(web, text) {
 	try {
 		const parsed = parse(text);
+		console.dir(parsed, { depth: null });
 		return {
 			matcher: parsed,
 			matches: await parsed.eval(web, new Map())
