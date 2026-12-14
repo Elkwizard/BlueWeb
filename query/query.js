@@ -25,6 +25,16 @@ function substitute(string, scope) {
 		.replace(/\$\w*/g, name => lookup(scope, name) ?? name);
 }
 
+function createFact(fact, vars) {
+	return {
+		fact: [
+			...fact,
+			{ type: "tag", name: "web-id", params: [generateID()] }
+		],
+		vars
+	};
+}
+
 function createResultMap(results) {
 	const idToResult = new Map();
 	for (const result of results) {
@@ -105,7 +115,6 @@ class Pipe extends BinaryOperator {
 							(env, [name, value]) => update(env, name, value),
 							scope
 						);
-						console.log(pipeScope);
 						return this.b.eval(web, pipeScope);
 					});
 
@@ -113,7 +122,6 @@ class Pipe extends BinaryOperator {
 			});
 
 		const groupedSubmatches = await Promise.all(groupedSubmatchPromises);
-		console.log(groupedSubmatches);
 		return groupedSubmatches.flat(2);
 	}
 }
@@ -125,13 +133,29 @@ class Value extends Expression {
 	}
 	async eval(web, scope) {
 		const content = substitute(this.content, scope);
-		return [{
-			fact: [
-				{ type: "text", content },
-				{ type: "tag", name: "web-id", params: [generateID()] }
-			],
-			vars: []
-		}];
+		return [createFact(
+			[{ type: "text", content }], []
+		)];
+	}
+}
+
+class Variable extends Expression {
+	constructor(name, value) {
+		super();
+		this.name = name;
+		this.value = value;
+	}
+	async eval(web, scope) {
+		const values = (await this.value.eval(web, scope))
+			.map(match => match.fact
+				.filter(piece => piece.type === "text")
+				.map(piece => piece.content)
+				.join(" ")
+			);
+		
+		return [createFact(
+			[], [[this.name, values]]
+		)];
 	}
 }
 
@@ -158,7 +182,7 @@ function parse(query) {
 	const operators = [Difference, Union, Pipe];
 
 	const tokens = query
-		.split(/([$\w\s]+|[=()|+-]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
+		.split(/([$\w\s]+|[=()|+!-]|(?:\#[\w-]+|@)(?:\(.*?\))?)?/g)
 		.map(tok => tok.trim())
 		.filter(Boolean)
 		.map(tok => {
@@ -168,6 +192,8 @@ function parse(query) {
 				return { type: "close" };
 			if (tok === "=")
 				return { type: "value" };
+			if (tok === "!")
+				return { type: "variable" };
 			
 			const op = operators.find(op => op.sym === tok);
 			if (op)
@@ -220,6 +246,14 @@ function parse(query) {
 		if (peek("value")) {
 			take();
 			return new Value(take("literal"));
+		}
+
+		if (peek("variable")) {
+			take();
+			const name = take("literal");
+			if (!name.startsWith("$"))
+				throw new Error(`Variable name must start with a '$', got '${name}'`);
+			return new Variable(name, parseTerm());
 		}
 
 		return null;
